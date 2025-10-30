@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>温馨提醒</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: #f0f0f0;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .popup {
+            position: fixed;
+            padding: 20px 15px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+            text-align: center;
+            font-size: 18px;
+            font-weight: 500;
+            line-height: 1.4;
+            z-index: 1000;
+            min-width: 200px;
+            max-width: 250px;
+            word-wrap: break-word;
+            border: 2px solid rgba(255,255,255,0.4);
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .popup:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .popup-title {
+            font-size: 14px;
+            margin-bottom: 8px;
+            opacity: 0.7;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s ease;
+        }
+
+        .close-btn:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        const messages = [
+            '今天天气怎么样',
+            '期待我们下次再见面',
+            '不要熬夜',
+            '见到你就很开心',
+            '但逢良辰，顺颂适宜',
+            '时间都很珍贵',
+            '变成你想成为的大人了吗',
+            '有很多事情想对你说',
+            '要学会慢慢努力',
+            '今天也要更加努力',
+            '你已经很棒了',
+            '比起关心别人更要关心好自己',
+            '今天是你的小幸运吗',
+            '一切都会慢慢变好',
+            '累了就要好好休息',
+            '每天进步一点点',
+            '你值得温柔对待',
+            '等到天光破晓',
+            '可这世界有你才有色彩',
+            '多想留在你身边',
+            '伴你日日夜夜',
+            ''
+        ];
+
+        const colors = [
+            '#FFC0CB', '#ADD8E6', '#FFB6C1', '#B0E0E6',
+            '#98FB98', '#DDA0DD', '#FFD700', '#87CEEB',
+            '#FFA07A', '#20B2AA', '#DEB887', '#FF69B4',
+            '#BA55D3', '#00CED1', '#FFDAB9', '#EEE8AA'
+        ];
+
+        // 存储所有弹窗的引用
+        const activePopups = [];
+
+        function createPopup(message, index) {
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+            // 计算随机位置，确保不重叠
+            const screenWidth = window.innerWidth - 250;
+            const screenHeight = window.innerHeight - 150;
+
+            let x, y;
+            let attempts = 0;
+            let positionValid = false;
+
+            // 尝试找到一个不重叠的位置
+            while (!positionValid && attempts < 50) {
+                x = 50 + Math.random() * screenWidth;
+                y = 50 + Math.random() * screenHeight;
+
+                positionValid = true;
+                for (const popup of activePopups) {
+                    const rect = popup.getBoundingClientRect();
+                    // 检查是否重叠
+                    if (!(x > rect.right || x + 250 < rect.left ||
+                          y > rect.bottom || y + 100 < rect.top)) {
+                        positionValid = false;
+                        break;
+                    }
+                }
+                attempts++;
+            }
+
+            // 创建弹窗元素
+            const popup = document.createElement('div');
+            popup.className = 'popup';
+            popup.style.backgroundColor = randomColor;
+            popup.style.left = x + 'px';
+            popup.style.top = y + 'px';
+            popup.innerHTML = `
+                <div class="close-btn" onclick="closePopup(this.parentElement)">×</div>
+                <div class="popup-title">温馨提示</div>
+                <div class="popup-content">${message}</div>
+            `;
+
+            // 添加拖拽功能
+            makeDraggable(popup);
+
+            document.body.appendChild(popup);
+            activePopups.push(popup);
+
+            // 添加淡入动画
+            popup.style.opacity = '0';
+            popup.style.transform = 'scale(0.8)';
+            popup.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+
+            setTimeout(() => {
+                popup.style.opacity = '1';
+                popup.style.transform = 'scale(1)';
+            }, 10);
+        }
+
+        function closePopup(popup) {
+            const index = activePopups.indexOf(popup);
+            if (index > -1) {
+                activePopups.splice(index, 1);
+            }
+            popup.style.opacity = '0';
+            popup.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                if (popup.parentNode) {
+                    document.body.removeChild(popup);
+                }
+            }, 300);
+        }
+
+        function makeDraggable(element) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+
+            element.onmousedown = dragMouseDown;
+            element.ontouchstart = dragTouchStart;
+
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                document.onmousemove = elementDrag;
+            }
+
+            function dragTouchStart(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                pos3 = touch.clientX;
+                pos4 = touch.clientY;
+                document.ontouchend = closeDragElement;
+                document.ontouchmove = elementDragTouch;
+            }
+
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                element.style.top = (element.offsetTop - pos2) + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+            }
+
+            function elementDragTouch(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                pos1 = pos3 - touch.clientX;
+                pos2 = pos4 - touch.clientY;
+                pos3 = touch.clientX;
+                pos4 = touch.clientY;
+                element.style.top = (element.offsetTop - pos2) + "px";
+                element.style.left = (element.offsetLeft - pos1) + "px";
+            }
+
+            function closeDragElement() {
+                document.onmouseup = null;
+                document.onmousemove = null;
+                document.ontouchend = null;
+                document.ontouchmove = null;
+            }
+        }
+
+        // 一次性创建所有弹窗
+        function createAllPopups() {
+            messages.forEach((message, index) => {
+                // 错开创建时间，避免同时创建导致的布局问题
+                setTimeout(() => {
+                    createPopup(message, index);
+                }, index * 100);
+            });
+        }
+
+        // 页面加载后创建所有弹窗
+        window.addEventListener('load', createAllPopups);
+
+        // 调整窗口大小时重新布局
+        window.addEventListener('resize', () => {
+            // 可以添加重新布局的逻辑
+        });
+    </script>
+</body>
+</html>
